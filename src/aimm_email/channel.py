@@ -15,13 +15,25 @@ name (``[notification.gmail]``) or ``type = "gmail"``; a section that names no t
 import os
 import smtplib
 import ssl
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.utils import formataddr
 from logging import Logger
-from typing import TYPE_CHECKING, Any, ClassVar, Dict, List, Mapping, Tuple, Type, cast
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    ClassVar,
+    Dict,
+    Iterator,
+    List,
+    Mapping,
+    Tuple,
+    Type,
+    cast,
+)
 
 from ai_marketplace_monitor.ai import AIResponse
 from ai_marketplace_monitor.listing import Listing
@@ -58,6 +70,30 @@ class LoginError(EmailError):
 
 def _redact(text: str, secret: str | None) -> str:
     return text.replace(secret, "***") if secret else text
+
+
+def _smtp_reply(e: smtplib.SMTPResponseException) -> str:
+    """A server's reply as text on one line, e.g. "535 5.7.8 Username and Password not ..."."""
+    reply = e.smtp_error
+    text = reply.decode("utf-8", "replace") if isinstance(reply, bytes) else str(reply)
+    return f"{e.smtp_code} {' '.join(text.split())}"
+
+
+def _one_login_method(smtp: smtplib.SMTP) -> None:
+    """Have smtplib try only the first login method the server offers, not each in turn.
+
+    After refusing a login, Gmail closes the connection, so smtplib's next try fails with
+    SMTPServerDisconnected and the refusal (535 Username and Password not accepted) is lost.
+    """
+    features = getattr(smtp, "esmtp_features", None)
+    if not isinstance(features, dict):
+        return
+    offered = str(features.get("auth", "")).upper().split()
+    # smtplib's order of preference
+    for method in ("CRAM-MD5", "PLAIN", "LOGIN"):
+        if method in offered:
+            features["auth"] = method
+            return
 
 
 @dataclass
@@ -207,6 +243,22 @@ class EmailNotificationConfig(NotificationConfig):
             },
         ]
 
+    @classmethod
+    def configure_tools(
+        cls: Type["EmailNotificationConfig"], provider: str
+    ) -> List[Dict[str, Any]]:
+        """The tools of aimm's configure chat: check the login, send a test email."""
+        from .configure import tools
+
+        return tools(cls, provider)
+
+    @classmethod
+    def playbook(cls: Type["EmailNotificationConfig"], kind: str) -> str:
+        """What the configure chat's playbook says about this channel (email or Gmail)."""
+        from .configure import playbook
+
+        return playbook(cls, kind)
+
     # --- sending ----------------------------------------------------------------------------
 
     def recipients(self: "EmailNotificationConfig") -> List[str]:
@@ -225,6 +277,38 @@ class EmailNotificationConfig(NotificationConfig):
         """The SMTP server and port: by default smtp.<domain of the sender>, port 587."""
         server = self.smtp_server or f"smtp.{self.sender().split('@')[-1]}"
         return server, self.smtp_port or DEFAULT_PORT
+
+    def login_name(self: "EmailNotificationConfig") -> str:
+        """The account to log in as: smtp_username, else the sender."""
+        return self.smtp_username or self.sender()
+
+    @contextmanager
+    def smtp_session(self: "EmailNotificationConfig") -> Iterator[smtplib.SMTP]:
+        """A connection to the SMTP server, secured (TLS or STARTTLS) and logged in.
+
+        Raises LoginError (without the password) if the server refuses the login, and
+        smtplib.SMTPException or OSError if it cannot be reached or secured. The connection
+        is closed (QUIT) at the end of the ``with`` block.
+        """
+        host, port = self.server()
+        password = self.smtp_password or ""
+        context = ssl.create_default_context()
+        smtp = (
+            smtplib.SMTP_SSL(host, port, timeout=SMTP_TIMEOUT, context=context)
+            if port == SSL_PORT
+            else smtplib.SMTP(host, port, timeout=SMTP_TIMEOUT)
+        )
+        with smtp:
+            smtp.ehlo()
+            if port != SSL_PORT:
+                smtp.starttls(context=context)
+                smtp.ehlo()
+            _one_login_method(smtp)
+            try:
+                smtp.login(self.login_name(), password)
+            except smtplib.SMTPAuthenticationError as e:
+                raise LoginError(_redact(_smtp_reply(e), password)) from None
+            yield smtp
 
     def notify(
         self: "EmailNotificationConfig",
@@ -312,35 +396,19 @@ class EmailNotificationConfig(NotificationConfig):
             return False
         msg = self.build_message(title, content)
         host, port = self.server()
-        username = self.smtp_username or self.sender()
-        password = self.smtp_password or ""
-        context = ssl.create_default_context()
         try:
-            smtp = (
-                smtplib.SMTP_SSL(host, port, timeout=SMTP_TIMEOUT, context=context)
-                if port == SSL_PORT
-                else smtplib.SMTP(host, port, timeout=SMTP_TIMEOUT)
-            )
-            with smtp:
-                if port != SSL_PORT:
-                    smtp.ehlo()
-                    smtp.starttls(context=context)
-                    smtp.ehlo()
-                try:
-                    smtp.login(username, password)
-                except smtplib.SMTPAuthenticationError as e:
-                    raise LoginError(_redact(str(e), password)) from None
+            with self.smtp_session() as smtp:
                 smtp.send_message(msg, from_addr=self.sender(), to_addrs=recipients)
         except LoginError as e:
             if logger:
                 logger.error(
-                    f"""{hilight("[Notify]", "fail")} {self.name}: {host}:{port} refused to log in as {username}: {e}"""
+                    f"""{hilight("[Notify]", "fail")} {self.name}: {host}:{port} refused to log in as {self.login_name()}: {e}"""
                 )
             return False
         except (smtplib.SMTPException, OSError) as e:
             # the message of an error may quote what the client sent
             raise EmailError(
-                f"{host}:{port}: {type(e).__name__}: {_redact(str(e), password)}"
+                f"{host}:{port}: {type(e).__name__}: {_redact(str(e), self.smtp_password)}"
             ) from None
         return True
 

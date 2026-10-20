@@ -61,6 +61,14 @@ Gmail needs an **app password**, not your Google password:
 3. Set the 16 letters it shows as the environment variable `GMAIL_SMTP_PASSWORD`, or as
    `smtp_password` in the config.
 
+## In aimm's configure chat
+
+With [aimm-configure](https://github.com/BoPeng/aimm-configure) installed, the chat checks a
+setup with `email.check_login` or `gmail.check_login`: it connects, logs in and quits without
+sending anything, and says what is wrong when the login is refused (for Gmail, most often the
+Google password given instead of an app password). `email.send_test` and `gmail.send_test`
+send a test email once you agree.
+
 ## The daily digest
 
 Add `digest_at` to the section that should send it:
