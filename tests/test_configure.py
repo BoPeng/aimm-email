@@ -41,19 +41,20 @@ def tool(cls: Type[EmailNotificationConfig], provider: str, name: str) -> Any:
 
 
 def test_the_tools_and_playbooks_are_offered() -> None:
-    for cls, provider in ((EmailNotificationConfig, "email"), (GmailNotificationConfig, "gmail")):
+    for cls, provider in ((EmailNotificationConfig, "smtp"), (GmailNotificationConfig, "gmail")):
         tools = {t["name"]: t for t in cls.configure_tools(provider)}
         assert set(tools) == {"check_login", "send_test"}
         assert "confirm" not in tools["check_login"] and tools["send_test"]["confirm"]
-        assert f"{provider}.check_login" in cls.playbook("notification")
+        assert f"{provider}.check_login" in cls.playbook("email")
+        assert cls.playbook("notification") == ""
         assert cls.playbook("ai") == ""
     assert "app password" in tool(GmailNotificationConfig, "gmail", "check_login")["help"]
-    assert "GMAIL_SMTP_PASSWORD" in GmailNotificationConfig.playbook("notification")
-    assert "SMTP_PASSWORD" in EmailNotificationConfig.playbook("notification")
+    assert "GMAIL_SMTP_PASSWORD" in GmailNotificationConfig.playbook("email")
+    assert "SMTP_PASSWORD" in EmailNotificationConfig.playbook("email")
 
 
 def test_check_login_logs_in_and_quits_without_sending(smtp: FakeSMTPServer) -> None:
-    result = tool(EmailNotificationConfig, "email", "check_login")["run"](SECTION)
+    result = tool(EmailNotificationConfig, "smtp", "check_login")["run"](SECTION)
     assert result == {
         "server": "smtp.example.com",
         "port": 587,
@@ -147,7 +148,7 @@ def test_send_test_sends_through_the_channel(
 ) -> None:
     with pytest.raises(ValueError, match="no recipient"):
         cfg.send_test(EmailNotificationConfig, {**SECTION, "email": None})
-    result = tool(EmailNotificationConfig, "email", "send_test")["run"](SECTION)
+    result = tool(EmailNotificationConfig, "smtp", "send_test")["run"](SECTION)
     assert result == {"sent": True, "to": ["me@example.com"]}
     msg = smtp.messages[0]["msg"]
     assert msg["Subject"] == cfg.TEST_TITLE and smtp.messages[0]["to"] == ["me@example.com"]
@@ -167,7 +168,7 @@ async def test_the_configure_chat_runs_the_tools(
     monkeypatch.setenv("GMAIL_SMTP_PASSWORD", APP_PASSWORD)
     path = tmp_path / "config.toml"
     path.write_text(
-        '[notification.gmail]\nsmtp_username = "me@gmail.com"\n'
+        '[email.gmail]\nsmtp_username = "me@gmail.com"\n'
         'smtp_password = "${GMAIL_SMTP_PASSWORD}"\n[user]\nemail = "me@gmail.com"\n'
     )
 
@@ -182,7 +183,7 @@ async def test_the_configure_chat_runs_the_tools(
             return True
 
     tools = configure.ConfigTools(path, ui=Yes())
-    assert {"gmail.check_login", "gmail.send_test", "email.check_login"} <= set(tools.plugin_tools)
+    assert {"gmail.check_login", "gmail.send_test", "smtp.check_login"} <= set(tools.plugin_tools)
     result = await tools.call("gmail.check_login", {})
     assert result["login"] == "accepted" and result["server"] == "smtp.gmail.com"
     assert smtp.connections[0]["login"] == ("me@gmail.com", APP_PASSWORD)
@@ -195,9 +196,9 @@ async def test_the_configure_chat_runs_the_tools(
     error = (await tools.call("gmail.check_login", {}))["error"]
     assert "Gmail wants an app password" in error and APP_PASSWORD not in error
 
-    guide = tools.guide("notification")
+    guide = tools.guide("email")
     assert "gmail.check_login" in guide["tools"] and "gmail.check_login" in guide["playbook"]
-    assert "email.check_login" in guide["playbook"]
+    assert "smtp.check_login" in guide["playbook"]
 
 
 def test_only_one_login_method_is_tried(

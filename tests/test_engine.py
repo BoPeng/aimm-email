@@ -1,6 +1,6 @@
 """Email through aimm's engine: two tenants rated by the demo AI, notified by a fake SMTP server.
 
-The base config has the SMTP server and its password in ``[notification.mail]``; each
+The base config has the SMTP server and its password in ``[email.mail]``; each
 tenant's file has its items and its ``[user]`` with its own address.
 """
 
@@ -40,9 +40,9 @@ def base() -> Dict[str, Any]:
         "monitor": {"tenant_sections": ["item", "user"]},
         "marketplace": {"demo": {"search_city": "houston"}},
         "ai": {"demo": {}},
-        "notification": {
+        "email": {
             "mail": {
-                "type": "email",
+                "type": "smtp",
                 "smtp_server": "smtp.example.com",
                 "smtp_username": "aimm@example.com",
                 "smtp_password": PASSWORD,
@@ -104,7 +104,7 @@ async def test_each_tenant_is_emailed_its_matches(smtp: FakeSMTPServer) -> None:
 
 async def test_a_tenant_file_cannot_set_the_password(smtp: FakeSMTPServer) -> None:
     source = MemorySource({**base(), "monitor": {}})
-    source.set("eve", tenant("eve@example.com", notification={"mail": {"smtp_password": "x"}}))
+    source.set("eve", tenant("eve@example.com", email={"mail": {"smtp_password": "x"}}))
     engine = Engine(source, EngineOptions(**FAST), store=MemoryStore())
     engine.open()
     assert "eve" not in engine.tenants

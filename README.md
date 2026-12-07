@@ -17,13 +17,13 @@ that the rest is in the email digest.
 pip install aimm-email
 ```
 
-The plugin adds two notification channel types: `email` (any SMTP server) and `gmail`.
+The plugin serves `[email.*]` sections: `[email.gmail]` for a Gmail account, and a section of
+any other name for an SMTP server (`type = "smtp"`).
 
 ## Any SMTP server
 
 ```toml
-[notification.mail]
-type = "email"
+[email.mail]
 smtp_server = "smtp.example.com"
 smtp_port = 587                       # the default; 465 for TLS from the start
 smtp_username = "me@example.com"
@@ -39,12 +39,13 @@ email = "me@example.com"              # or a list: ["me@example.com", "you@examp
 - Without `smtp_server`, aimm uses `smtp.<domain of the sender>`. Without `smtp_username`,
   it logs in as the sender. Without `smtp_from`, the sender is `smtp_username` if it is an
   address, else the first recipient.
-- A section without a `type` that sets `smtp_*` options is an email section.
+- `[user]` receives every email and notification section, or those in `notify_with`
+  (`notify_with = ["email.mail"]`).
 
 ## Gmail
 
 ```toml
-[notification.gmail]
+[email.gmail]
 smtp_username = "me@gmail.com"
 # smtp_password = "${GMAIL_SMTP_PASSWORD}"   # the default
 
@@ -52,7 +53,7 @@ smtp_username = "me@gmail.com"
 email = "me@gmail.com"
 ```
 
-`[notification.gmail]` (or any section with `type = "gmail"`) uses Gmail's server and port.
+`[email.gmail]` (or any email section with `type = "gmail"`) uses Gmail's server and port.
 Gmail needs an **app password**, not your Google password:
 
 1. Turn on 2-Step Verification for your Google account.
@@ -64,9 +65,9 @@ Gmail needs an **app password**, not your Google password:
 ## In aimm's configure chat
 
 With [aimm-configure](https://github.com/BoPeng/aimm-configure) installed, the chat checks a
-setup with `email.check_login` or `gmail.check_login`: it connects, logs in and quits without
+setup with `smtp.check_login` or `gmail.check_login`: it connects, logs in and quits without
 sending anything, and says what is wrong when the login is refused (for Gmail, most often the
-Google password given instead of an app password). `email.send_test` and `gmail.send_test`
+Google password given instead of an app password). `smtp.send_test` and `gmail.send_test`
 send a test email once you agree.
 
 ## The daily digest
@@ -74,8 +75,7 @@ send a test email once you agree.
 Add `digest_at` to the section that should send it:
 
 ```toml
-[notification.mail]
-type = "email"
+[email.mail]
 # ...
 digest_at = "08:00"
 ```

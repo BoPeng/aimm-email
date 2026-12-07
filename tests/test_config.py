@@ -1,4 +1,4 @@
-"""Email sections in aimm's config: email and gmail, by name, type and options."""
+"""[email.*] sections in aimm's config: smtp and gmail, by name, type and options."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import sys
 from typing import Any, Dict
 
 import pytest
-from aimm_core.channels import notification_section, supported_channels
+from aimm_core.channels import email_section, supported_channels, supported_emails
 from aimm_core.config import Config
 
 if sys.version_info >= (3, 11):
@@ -23,17 +23,18 @@ def load(text: str) -> Config:
     return Config.from_dict(tomllib.loads(text), partial=True)
 
 
-def test_both_channels_are_registered() -> None:
-    assert supported_channels["email"] is EmailNotificationConfig
-    assert supported_channels["gmail"] is GmailNotificationConfig
+def test_both_are_email_providers_not_notification_channels() -> None:
+    assert supported_emails["smtp"] is EmailNotificationConfig
+    assert supported_emails["gmail"] is GmailNotificationConfig
+    assert not {"smtp", "email", "gmail"} & set(supported_channels)
 
 
 @pytest.mark.parametrize(
     ("name", "values", "cls"),
     [
-        ("email", {}, EmailNotificationConfig),  # by its name
+        ("smtp", {}, EmailNotificationConfig),  # by its name
         ("gmail", {}, GmailNotificationConfig),
-        ("mail", {"type": "email"}, EmailNotificationConfig),
+        ("mail", {"type": "smtp"}, EmailNotificationConfig),
         ("work", {"type": "gmail"}, GmailNotificationConfig),
         # by its options: smtp_* options are email's, never gmail's
         ("mine", {"smtp_server": "smtp.example.com"}, EmailNotificationConfig),
@@ -42,17 +43,16 @@ def test_both_channels_are_registered() -> None:
     ],
 )
 def test_the_type_of_a_section(name: str, values: Dict[str, Any], cls: type) -> None:
-    assert type(notification_section(name, values)) is cls
+    assert type(email_section(name, values)) is cls
 
 
-def test_a_section_without_a_type_or_options_must_name_one() -> None:
-    with pytest.raises(ValueError, match="must set type to one of email, gmail"):
-        notification_section("mine", {})
+def test_a_section_of_any_other_name_is_an_smtp_server() -> None:
+    assert type(email_section("mine", {})) is EmailNotificationConfig
 
 
 def test_gmail_has_gmails_server_and_the_app_password(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GMAIL_SMTP_PASSWORD", PASSWORD)
-    section = notification_section("gmail", {"smtp_username": "me@gmail.com"})
+    section = email_section("gmail", {"smtp_username": "me@gmail.com"})
     assert isinstance(section, GmailNotificationConfig)
     assert (section.smtp_server, section.smtp_port) == ("smtp.gmail.com", 587)
     assert section.smtp_password == PASSWORD
@@ -69,10 +69,10 @@ def test_values_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MAIL_SERVER", "smtp.example.com")
     monkeypatch.setenv("MAIL_PORT", "2525")
     monkeypatch.setenv("MAIL_PASSWORD", PASSWORD)
-    section = notification_section(
+    section = email_section(
         "mail",
         {
-            "type": "email",
+            "type": "smtp",
             "smtp_server": "${MAIL_SERVER}",
             "smtp_port": "${MAIL_PORT}",
             "smtp_password": "${MAIL_PASSWORD}",
@@ -100,29 +100,27 @@ def test_values_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 )
 def test_wrong_values(values: Dict[str, Any], error: str) -> None:
     with pytest.raises(ValueError, match=error):
-        notification_section("mail", {"type": "email", **values})
+        email_section("mail", {"type": "smtp", **values})
 
 
 def test_the_recipients_come_from_the_user() -> None:
-    config = load(
-        f"""
-[notification.mail]
-type = "email"
+    config = load(f"""
+[email.mail]
+type = "smtp"
 smtp_server = "smtp.example.com"
 smtp_password = "{PASSWORD}"
 
-[notification.gmail]
+[email.gmail]
 smtp_username = "me@gmail.com"
 smtp_password = "{PASSWORD}"
 email = "other@example.com"    # a section may name its own recipient
 
 [user]
 email = ["me@example.com", "you@example.com"]
-"""
-    )
+""")
     channels = {c.name: c.config for c in config.user.channels()}
-    assert set(channels) == {"mail", "gmail"}
-    mail, gmail = channels["mail"], channels["gmail"]
+    assert set(channels) == {"email.mail", "email.gmail"}
+    mail, gmail = channels["email.mail"], channels["email.gmail"]
     assert isinstance(mail, EmailNotificationConfig) and isinstance(gmail, GmailNotificationConfig)
     assert mail.email == ["me@example.com", "you@example.com"]
     assert (mail.smtp_server, mail.smtp_password) == ("smtp.example.com", PASSWORD)
@@ -131,13 +129,13 @@ email = ["me@example.com", "you@example.com"]
 
 
 def test_a_channel_without_a_recipient_or_password_is_left_out() -> None:
-    config = load('[notification.mail]\nsmtp_server = "smtp.example.com"\n[user]\n')
+    config = load('[email.mail]\nsmtp_server = "smtp.example.com"\n[user]\n')
     assert config.user.channels() == []
 
 
 def test_the_user_does_not_say_how_mail_is_sent() -> None:
     with pytest.raises(ValueError, match="smtp_server"):
-        load('[notification.mail]\ntype = "email"\n[user]\nsmtp_server = "smtp.example.com"\n')
+        load('[email.mail]\ntype = "smtp"\n[user]\nsmtp_server = "smtp.example.com"\n')
 
 
 @pytest.mark.parametrize("cls", [EmailNotificationConfig, GmailNotificationConfig])
@@ -147,10 +145,10 @@ def test_the_starter_config_is_a_section_of_the_channel(
     monkeypatch.setenv("SMTP_PASSWORD", PASSWORD)
     for name in ("", "mine"):
         text = cls.starter_config(name)  # type: ignore[attr-defined]
-        sections = tomllib.loads(text)["notification"]
+        sections = tomllib.loads(text)["email"]
         ((section_name, values),) = sections.items()
         assert section_name == (name or cls.notify_method)  # type: ignore[attr-defined]
-        assert type(notification_section(section_name, values)) is cls
+        assert type(email_section(section_name, values)) is cls
 
 
 def test_the_guidance() -> None:

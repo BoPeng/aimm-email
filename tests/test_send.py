@@ -132,15 +132,14 @@ def test_short_digests_point_to_the_email_digest(
     smtp: FakeSMTPServer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     install_demo_providers(monkeypatch)
-    config = load(
-        f"""
+    config = load(f"""
 [notification.phone]
 type = "demo"
 demo_token = "t"
 digest_at = "08:00"
 
-[notification.mail]
-type = "email"
+[email.mail]
+type = "smtp"
 smtp_server = "smtp.example.com"
 smtp_password = "{PASSWORD}"
 digest_at = "08:00"
@@ -148,15 +147,14 @@ digest_at = "08:00"
 [user]
 email = "me@example.com"
 demo_chat = "c"
-"""
-    )
+""")
     # many items with AI summaries, so that the short digest leaves some out
     full = digest()
     for n in range(30):
         full.items.append(
             ItemDigest(name=f"item {n}", searches=1, excluded={"x": 1}, summary="Quiet day. " * 5)
         )
-    assert send_digest(config.user, full) == {"mail": True, "phone": True}
+    assert send_digest(config.user, full) == {"email.mail": True, "phone": True}
     assert len(smtp.messages) == 1
     ((_, title, message),) = DemoChannel.sent
     assert title == full.title

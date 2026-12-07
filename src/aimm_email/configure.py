@@ -1,7 +1,7 @@
 """The tools and playbook text the email channels add to aimm's configure chat.
 
 aimm-configure calls ``configure_tools`` and ``playbook`` of ``EmailNotificationConfig``
-(``email``) and ``GmailNotificationConfig`` (``gmail``); the tools are plain dicts, so this
+(``smtp``) and ``GmailNotificationConfig`` (``gmail``); the tools are plain dicts, so this
 module needs no import of aimm-configure. Each ``run`` gets the values in effect of the section
 (with ``[user]``'s values under it, ``${VAR}`` read); it never changes the configuration.
 """
@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, Type
 if TYPE_CHECKING:
     from .channel import EmailNotificationConfig
 
-# the password an [notification.email] section names in its starter config
+# the password an [email.smtp] section names in its starter config
 SMTP_PASSWORD_ENV = "SMTP_PASSWORD"
 GMAIL_HOSTS = ("gmail.com", "googlemail.com")
 APP_PASSWORDS_URL = "https://myaccount.google.com/apppasswords"
@@ -162,7 +162,7 @@ def tools(cls: Type["EmailNotificationConfig"], provider: str) -> List[Dict[str,
 def playbook(cls: Type["EmailNotificationConfig"], kind: str) -> str:
     from .channel import GMAIL_PASSWORD_ENV, GmailNotificationConfig
 
-    if kind != "notification":
+    if kind != "email":
         return ""
     if issubclass(cls, GmailNotificationConfig):
         return (
@@ -177,11 +177,11 @@ def playbook(cls: Type["EmailNotificationConfig"], kind: str) -> str:
             "says when Gmail wants an app password. Then offer gmail.send_test."
         )
     return (
-        "- An email section says how mail is sent: smtp_server (smtp.<domain of the sender> by "
+        "- An [email.<name>] section says how mail is sent: smtp_server (smtp.<domain of the sender> by "
         "default), smtp_port (587, STARTTLS; 465 for TLS from the start), smtp_username and "
         f'smtp_password = "${{{SMTP_PASSWORD_ENV}}}" (a secret: an environment variable). For '
         "a Gmail account, prefer a gmail section.\n"
         "- Who receives is email in [user] (one address or a list), not in the section.\n"
-        "- Run email.check_login (it logs in and quits, sending nothing) to check the server, "
-        "port and password, then offer email.send_test."
+        "- Run smtp.check_login (it logs in and quits, sending nothing) to check the server, "
+        "port and password, then offer smtp.send_test."
     )

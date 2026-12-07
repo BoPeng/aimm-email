@@ -1,15 +1,15 @@
-"""The email channels: ``email`` (any SMTP server) and ``gmail`` (a Gmail account).
+"""The email providers: ``smtp`` (any SMTP server) and ``gmail`` (a Gmail account).
 
-A ``[notification.<name>]`` section of type ``email`` says how mail is sent (``smtp_server``,
+An ``[email.<name>]`` section says how mail is sent (``smtp_server``,
 ``smtp_port``, ``smtp_username``, ``smtp_password``, ``smtp_from``); the ``[user]`` section
 says who receives it (``email``, one address or several). Each alert is an HTML email with
 the listings (and their photos, attached inline) and a plain-text part; the daily digest is
 the full one, so the short digests of other channels point to it.
 
-``gmail`` is ``email`` with Gmail's server and port, the account's address as
+``gmail`` is ``smtp`` with Gmail's server and port, the account's address as
 ``smtp_username`` and an app password (``GMAIL_SMTP_PASSWORD`` by default). It is chosen by
-name (``[notification.gmail]``) or ``type = "gmail"``; a section that names no type but sets
-``smtp_*`` options is ``email``.
+name (``[email.gmail]``) or ``type = "gmail"``; a section of any other name that names no
+type is ``smtp``.
 """
 
 import os
@@ -100,7 +100,10 @@ def _one_login_method(smtp: smtplib.SMTP) -> None:
 class EmailNotificationConfig(NotificationConfig):
     """Email over SMTP: HTML alerts with photos, and the full daily digest."""
 
-    notify_method = "email"
+    notify_method = "smtp"
+    section_kind: ClassVar[str] = "email"
+    # [email.<any name>] is an SMTP server unless it names another provider
+    is_default: ClassVar[bool] = True
     display_name = "Email"
     type_description = "email through any SMTP server (your provider's, or a relay)"
     full_digest_where: ClassVar[str] = " in the email digest"
@@ -169,7 +172,7 @@ class EmailNotificationConfig(NotificationConfig):
     @classmethod
     def starter_config(cls: Type["EmailNotificationConfig"], name: str = "") -> str:
         return (
-            f"[notification.{name or cls.notify_method}]\n"
+            f"[email.{name or cls.notify_method}]\n"
             f'type = "{cls.notify_method}"\n'
             'smtp_server = "smtp.example.com"\n'
             "smtp_port = 587\n"
@@ -418,10 +421,11 @@ class GmailNotificationConfig(EmailNotificationConfig):
     """Email through a Gmail account: Gmail's server, the address and an app password.
 
     Gmail's options are email's. They have no role here, so that a section that names no
-    type is detected as ``email`` (by its smtp_* options), not as both.
+    type is detected as ``smtp`` (by its smtp_* options), not as both.
     """
 
     notify_method = "gmail"
+    is_default: ClassVar[bool] = False
     display_name = "Gmail"
     type_description = "email through a Gmail account, with an app password"
 
@@ -450,9 +454,7 @@ class GmailNotificationConfig(EmailNotificationConfig):
     @classmethod
     def starter_config(cls: Type["GmailNotificationConfig"], name: str = "") -> str:
         header = (
-            f'[notification.{name}]\ntype = "gmail"\n'
-            if name and name != "gmail"
-            else "[notification.gmail]\n"
+            f'[email.{name}]\ntype = "gmail"\n' if name and name != "gmail" else "[email.gmail]\n"
         )
         return (
             header + 'smtp_username = "me@gmail.com"\n'

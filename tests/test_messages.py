@@ -206,7 +206,7 @@ def test_the_full_digest() -> None:
     assert "Trek &lt;bike&gt;" in html and "<bike>" not in html
     assert "Rejected by AI (1)" in html and "Too rusty" in html
     assert "Nothing new in the last 24 hours: lamp (4 searches)." in html
-    assert "notification section that sends it" in html and "user section" not in html
+    assert "email section that sends it" in html and "user section" not in html
     # the text part is the core's full digest
     assert "Trek <bike>" in text and "Rejected by AI (1)" in text and "Too rusty" in text
 
