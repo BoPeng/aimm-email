@@ -104,9 +104,7 @@ class FastmailEmail(KnownProvider):
     server_name = "smtp.fastmail.com"
     domain = "fastmail.com"
     password_env = "FASTMAIL_SMTP_PASSWORD"
-    password_url = (
-        "Settings, Privacy & Security, Manage app passwords at https://app.fastmail.com"
-    )
+    password_url = "Settings, Privacy & Security, Manage app passwords at https://app.fastmail.com"
     note = "Basic plans have no SMTP."
 
 
@@ -124,9 +122,7 @@ class GMXEmail(KnownProvider):
 
     def default_server(self: "GMXEmail") -> str:
         # German, Austrian and Swiss addresses are on the German service
-        german = (
-            (self.smtp_username or "").lower().endswith((".de", ".net", ".at", ".ch"))
-        )
+        german = (self.smtp_username or "").lower().endswith((".de", ".net", ".at", ".ch"))
         return "mail.gmx.net" if german else self.server_name
 
 

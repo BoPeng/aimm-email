@@ -66,9 +66,7 @@ class KnownProvider(EmailNotificationConfig):
 
     def check_settings(self: "KnownProvider") -> None:
         if not self.smtp_username:
-            raise ValueError(
-                f"Set smtp_username to your {self.display_name} address first."
-            )
+            raise ValueError(f"Set smtp_username to your {self.display_name} address first.")
 
     def login_refused(self: "KnownProvider", host: str, reason: str) -> str:
         return (
@@ -81,9 +79,7 @@ class KnownProvider(EmailNotificationConfig):
     def starter_config(cls: Type["KnownProvider"], name: str = "") -> str:
         kind = cls.notify_method
         header = (
-            f'[email.{name}]\ntype = "{kind}"\n'
-            if name and name != kind
-            else f"[email.{kind}]\n"
+            f'[email.{name}]\ntype = "{kind}"\n' if name and name != kind else f"[email.{kind}]\n"
         )
         return (
             header + f'smtp_username = "me@{cls.domain}"\n'
