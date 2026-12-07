@@ -10,26 +10,26 @@ from logging import Logger
 from pathlib import Path
 from typing import TYPE_CHECKING, Dict, Sequence, Tuple
 
-from ai_marketplace_monitor.ai import AIResponse
-from ai_marketplace_monitor.digest import (
+from aimm_core.ai import AIResponse
+from aimm_core.digest import (
     MAX_ENTRIES,
     MAX_REJECTED,
     render_full_digest,
     split_quiet,
 )
-from ai_marketplace_monitor.listing import Listing
-from ai_marketplace_monitor.notification import NotificationStatus
-from ai_marketplace_monitor.seller import seller_status
+from aimm_core.listing import Listing
+from aimm_core.notification import NotificationStatus
+from aimm_core.seller import seller_status
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup, escape
 
 from .images import MAX_IMAGE_BYTES, SAMPLE_IMAGE, fetch_image, resize_image_data
 
 if TYPE_CHECKING:
-    from ai_marketplace_monitor.digest import Digest
+    from aimm_core.digest import Digest
 
 TEMPLATE_DIR = Path(__file__).parent / "templates"
-PROJECT_URL = "https://github.com/BoPeng/ai-marketplace-monitor"
+PROJECT_URL = "https://github.com/BoPeng/aimm-core"
 # headers of listing descriptions that the HTML part shows in bold
 DESCRIPTION_HEADERS = ("About this vehicle", "Seller's description", "Description")
 

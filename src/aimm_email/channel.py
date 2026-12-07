@@ -35,21 +35,21 @@ from typing import (
     cast,
 )
 
-from ai_marketplace_monitor.ai import AIResponse
-from ai_marketplace_monitor.listing import Listing
-from ai_marketplace_monitor.notification import (
+from aimm_core.ai import AIResponse
+from aimm_core.listing import Listing
+from aimm_core.notification import (
     CHANNEL,
     RECIPIENT,
     NotificationConfig,
     NotificationStatus,
     notification_field,
 )
-from ai_marketplace_monitor.utils import hilight
+from aimm_core.utils import hilight
 
 from .messages import EmailContent, digest_email, email_title, listing_email
 
 if TYPE_CHECKING:
-    from ai_marketplace_monitor.digest import Digest
+    from aimm_core.digest import Digest
 
 DEFAULT_PORT = 587
 # the port of SMTP over TLS from the start (SMTPS); other ports use STARTTLS
