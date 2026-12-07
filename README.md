@@ -3,13 +3,9 @@
 Email notifications for [AI Marketplace Monitor](https://github.com/BoPeng/aimm-core)
 (aimm).
 
-aimm searches marketplaces for the items you describe, has an AI rate the listings it finds,
-and tells you about the good ones. This plugin lets it tell you by email: each alert is an
-HTML email with the listings (title and link, price, location, what aimm knows about the
-seller, the AI's rating and comment, and the photo), with a plain-text part for mail clients
-without HTML. The daily digest by email is the full one: every item with its matches,
-updates and rejected listings. The short digests of other channels (a phone push) then say
-that the rest is in the email digest.
+aimm sends email through any SMTP server on its own, with an `[email.<name>]` section (see
+[aimm](https://github.com/BoPeng/aimm-core#email)). This plugin adds providers whose server
+and sign-in are known, so that a section needs only your address and password.
 
 ## Install
 
@@ -17,34 +13,40 @@ that the rest is in the email digest.
 pip install aimm-email
 ```
 
-The plugin adds two notification channel types: `email` (any SMTP server) and `gmail`.
-
-## Any SMTP server
+## Use
 
 ```toml
-[notification.mail]
-type = "email"
-smtp_server = "smtp.example.com"
-smtp_port = 587                       # the default; 465 for TLS from the start
-smtp_username = "me@example.com"
-smtp_password = "${SMTP_PASSWORD}"    # read from the environment
-# smtp_from = "me@example.com"        # the sender; smtp_username by default
-
-[user]
-email = "me@example.com"              # or a list: ["me@example.com", "you@example.com"]
+[email.sohu]                       # or gmail, yahoo, zoho, ... (below)
+smtp_username = "me@sohu.com"
+smtp_password = "${SOHU_SMTP_PASSWORD}"   # the default: you may leave it out
 ```
 
-- Who receives (`email`) is normally in `[user]`; a section may set its own.
-- Port 465 uses TLS from the start; any other port uses STARTTLS.
-- Without `smtp_server`, aimm uses `smtp.<domain of the sender>`. Without `smtp_username`,
-  it logs in as the sender. Without `smtp_from`, the sender is `smtp_username` if it is an
-  address, else the first recipient.
-- A section without a `type` that sets `smtp_*` options is an email section.
+That is all: the server and port are the provider's, and the email goes to your own address
+unless `[user]` names another (`email = "you@example.com"`). The password is usually not the
+one you sign in to the website with:
+
+| Section | Server | Password | Variable |
+| --- | --- | --- | --- |
+| `[email.gmail]` | smtp.gmail.com:587 | app password | `GMAIL_SMTP_PASSWORD` |
+| `[email.yahoo]` | smtp.mail.yahoo.com:465 | app password | `YAHOO_SMTP_PASSWORD` |
+| `[email.aol]` | smtp.aol.com:465 | app password | `AOL_SMTP_PASSWORD` |
+| `[email.icloud]` | smtp.mail.me.com:587 | app-specific password | `ICLOUD_SMTP_PASSWORD` |
+| `[email.zoho]` | smtp.zoho.com:465 | password, or app password with 2FA | `ZOHO_SMTP_PASSWORD` |
+| `[email.sohu]` | smtp.sohu.com:465 | independent password (独立密码) | `SOHU_SMTP_PASSWORD` |
+| `[email.qq]` | smtp.qq.com:465 | authorization code (授权码) | `QQ_SMTP_PASSWORD` |
+| `[email.163]` | smtp.163.com:465 | authorization code (授权码) | `NETEASE_SMTP_PASSWORD` |
+| `[email.fastmail]` | smtp.fastmail.com:465 | app password (not on Basic plans) | `FASTMAIL_SMTP_PASSWORD` |
+| `[email.gmx]` | mail.gmx.com:587 (mail.gmx.net for .de, .net, .at, .ch) | password, or app password with 2FA | `GMX_SMTP_PASSWORD` |
+| `[email.yandex]` | smtp.yandex.com:465 | app password | `YANDEX_SMTP_PASSWORD` |
+
+Set `smtp_server` for another server of the same provider, such as `smtppro.zoho.com` for a
+paid Zoho domain. Outlook.com and Hotmail are not listed because they no longer accept a
+password over SMTP, and Microsoft 365 turns that off by default.
 
 ## Gmail
 
 ```toml
-[notification.gmail]
+[email.gmail]
 smtp_username = "me@gmail.com"
 # smtp_password = "${GMAIL_SMTP_PASSWORD}"   # the default
 
@@ -52,7 +54,7 @@ smtp_username = "me@gmail.com"
 email = "me@gmail.com"
 ```
 
-`[notification.gmail]` (or any section with `type = "gmail"`) uses Gmail's server and port.
+`[email.gmail]` (or any email section with `type = "gmail"`) uses Gmail's server and port.
 Gmail needs an **app password**, not your Google password:
 
 1. Turn on 2-Step Verification for your Google account.
@@ -64,26 +66,9 @@ Gmail needs an **app password**, not your Google password:
 ## In aimm's configure chat
 
 With [aimm-configure](https://github.com/BoPeng/aimm-configure) installed, the chat checks a
-setup with `email.check_login` or `gmail.check_login`: it connects, logs in and quits without
-sending anything, and says what is wrong when the login is refused (for Gmail, most often the
-Google password given instead of an app password). `email.send_test` and `gmail.send_test`
-send a test email once you agree.
-
-## The daily digest
-
-Add `digest_at` to the section that should send it:
-
-```toml
-[notification.mail]
-type = "email"
-# ...
-digest_at = "08:00"
-```
-
-## Hosted
-
-The password is a secret: a tenant's file may not set `smtp_password`, so it belongs in the
-deployment's base config, and a tenant's `[user]` names only its address.
+setup with `gmail.check_login`: it connects, logs in and quits without sending anything, and
+says what is wrong when the login is refused (most often the Google password given instead of
+an app password). `gmail.send_test` sends a test email once you agree.
 
 ## License
 
