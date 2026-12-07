@@ -1,7 +1,7 @@
 [project]
 name = "aimm-email"
 version = "0.1.1"
-description = "Gmail settings for the email of AI Marketplace Monitor"
+description = "Email settings of Gmail, Yahoo, iCloud, Zoho, Sohu, QQ and others for AI Marketplace Monitor"
 readme = "README.md"
 authors = [{ name = "Bo Peng", email = "ben.bob@gmail.com" }]
 requires-python = ">=3.10"
@@ -21,6 +21,16 @@ Homepage = "https://github.com/BoPeng/aimm-email"
 
 [project.entry-points."aimm_core.email"]
 gmail = "aimm_email:GmailNotificationConfig"
+yahoo = "aimm_email:YahooEmail"
+aol = "aimm_email:AOLEmail"
+icloud = "aimm_email:ICloudEmail"
+zoho = "aimm_email:ZohoEmail"
+sohu = "aimm_email:SohuEmail"
+qq = "aimm_email:QQEmail"
+163 = "aimm_email:NetEaseEmail"
+fastmail = "aimm_email:FastmailEmail"
+gmx = "aimm_email:GMXEmail"
+yandex = "aimm_email:YandexEmail"
 
 [build-system]
 requires = ["hatchling"]

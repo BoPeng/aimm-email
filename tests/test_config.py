@@ -34,7 +34,9 @@ def test_gmail_is_an_email_provider_on_aimms_smtp() -> None:
     )
 
 
-def test_gmail_has_gmails_server_and_the_app_password(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_gmail_has_gmails_server_and_the_app_password(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setenv("GMAIL_SMTP_PASSWORD", PASSWORD)
     section = email_section("gmail", {"smtp_username": "me@gmail.com"})
     assert isinstance(section, GmailNotificationConfig)
@@ -67,4 +69,4 @@ def test_the_guidance() -> None:
     assert "apppasswords" in GmailNotificationConfig.option_help()["smtp_password"]
     assert GmailNotificationConfig.starter_config().startswith("[email.gmail]\n")
     keys = [f["key"] for f in GmailNotificationConfig.form_schema()]
-    assert keys == ["smtp_username", "smtp_password", "smtp_from"]
+    assert keys == ["smtp_username", "smtp_password", "smtp_from", "smtp_server"]
