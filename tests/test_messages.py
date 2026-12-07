@@ -6,10 +6,10 @@ import io
 from typing import Any, List
 
 import pytest
-from ai_marketplace_monitor.ai import AIResponse
-from ai_marketplace_monitor.digest import Digest, DigestListing, ItemDigest
-from ai_marketplace_monitor.notification import NotificationStatus
-from ai_marketplace_monitor.testing import demo_listing
+from aimm_core.ai import AIResponse
+from aimm_core.digest import Digest, DigestListing, ItemDigest
+from aimm_core.notification import NotificationStatus
+from aimm_core.testing import demo_listing
 from PIL import Image
 
 from aimm_email import EmailNotificationConfig, images, sample_listing

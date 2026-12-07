@@ -188,7 +188,7 @@ async def test_the_configure_chat_runs_the_tools(
     assert smtp.connections[0]["login"] == ("me@gmail.com", APP_PASSWORD)
 
     assert (await tools.call("gmail.send_test", {}))["sent"] is True
-    assert (await configure.ConfigTools(path).call("gmail.send_test", {}))["declined"]
+    assert (await configure.ConfigTools(path).call("gmail.send_test", {}))["confirm_required"]
     assert len(smtp.messages) == 1
 
     refuse_login(monkeypatch, 534, "5.7.9 Application-specific password required.")

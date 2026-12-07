@@ -7,9 +7,9 @@ import smtplib
 from typing import Any
 
 import pytest
-from ai_marketplace_monitor.digest import ItemDigest, send_digest
-from ai_marketplace_monitor.notification import NotificationStatus
-from ai_marketplace_monitor.testing import DemoChannel, demo_listing, install_demo_providers
+from aimm_core.digest import ItemDigest, send_digest
+from aimm_core.notification import NotificationStatus
+from aimm_core.testing import DemoChannel, demo_listing, install_demo_providers
 
 from aimm_email import EmailNotificationConfig, GmailNotificationConfig, sample_listing
 from tests.conftest import PASSWORD, FakeSMTPServer, parts

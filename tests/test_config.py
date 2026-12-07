@@ -6,8 +6,8 @@ import sys
 from typing import Any, Dict
 
 import pytest
-from ai_marketplace_monitor.channels import notification_section, supported_channels
-from ai_marketplace_monitor.config import Config
+from aimm_core.channels import notification_section, supported_channels
+from aimm_core.config import Config
 
 if sys.version_info >= (3, 11):
     import tomllib
