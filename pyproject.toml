@@ -1,6 +1,6 @@
 [project]
 name = "aimm-email"
-version = "0.2.0"
+version = "0.1.1"
 description = "Email notifications (SMTP and Gmail) for AI Marketplace Monitor"
 readme = "README.md"
 authors = [{ name = "Bo Peng", email = "ben.bob@gmail.com" }]
@@ -13,7 +13,7 @@ classifiers = [
   "Programming Language :: Python :: 3",
 ]
 dependencies = [
-  "aimm-core>=0.2.0,<1",
+  "aimm-core>=0.1.1,<1",
   "jinja2>=3.0.0",
   "pillow>=10.0.0",
   "requests>=2.30.0",
