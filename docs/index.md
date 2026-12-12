@@ -15,4 +15,4 @@ pip install aimm-email
 
 ## What it provides
 
-- [Email](email.md): how to set it up and its options
+- [Email](email.md): send email through Gmail, Yahoo, iCloud, Zoho and other providers: how to use a provider, and Gmail in particular
