@@ -1,6 +1,6 @@
 [project]
 name = "aimm-email"
-version = "0.1.1"
+version = "0.1.2"
 description = "Email settings of Gmail, Yahoo, iCloud, Zoho, Sohu, QQ and others for AI Marketplace Monitor"
 readme = "README.md"
 authors = [{ name = "Bo Peng", email = "ben.bob@gmail.com" }]
@@ -18,6 +18,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/BoPeng/aimm-email"
+Documentation = "https://ai-marketplace-monitor.readthedocs.io/en/latest/modular/aimm-email/index.html"
 
 [project.entry-points."aimm_core.email"]
 gmail = "aimm_email:GmailNotificationConfig"
